@@ -39,6 +39,7 @@ library
     import:           warnings, lang
     exposed-modules:  Graphics.Scad
                       Graphics.Scad.Boolean
+                      Graphics.Scad.Color
                       Graphics.Scad.Dimension
                       Graphics.Scad.Facet
                       Graphics.Scad.Gear

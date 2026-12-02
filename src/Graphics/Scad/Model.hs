@@ -14,6 +14,8 @@ module Graphics.Scad.Model
     tau,
     phi,
     OffsetMode (..),
+    Paint (..),
+    Color (..),
     Model (..),
     Shape,
     Form,
@@ -25,6 +27,7 @@ module Graphics.Scad.Model
   )
 where
 
+import Data.Text qualified as T
 import Graphics.Scad.Dimension
 import Graphics.Scad.Facet (Facet (..))
 import Graphics.Scad.Vector (V2 (..), V3 (..))
@@ -47,6 +50,24 @@ data OffsetMode
   = OffsetR Double
   | OffsetDelta Double
   deriving stock (Show, Eq, Ord)
+
+-- | The hue of a 'Color': a CSS color name or @#rrggbb@ string, which
+-- OpenSCAD accepts either of, or red, green and blue components in @[0, 1]@.
+data Paint
+  = Css Text
+  | Rgb Double Double Double
+  deriving stock (Show, Eq, Ord)
+
+-- | A color for OpenSCAD's @color()@, as a 'Paint' and an opacity in
+-- @[0, 1]@.  A string literal is an opaque CSS color, so the opacity is set
+-- with a record update:
+--
+-- > "red" {alpha = 0.5}
+data Color = Color {paint :: Paint, alpha :: Double}
+  deriving stock (Show, Eq, Ord)
+
+instance IsString Color where
+  fromString s = Color (Css (toText s)) 1
 
 data Model d where
   Circle :: Double -> Facet -> Model 'Two
@@ -76,6 +97,7 @@ data Model d where
   Hidden :: Model d -> Model d
   Debug :: Model d -> Model d
   Background :: Model d -> Model d
+  Colored :: Color -> Model d -> Model d
   -- | Call a named module, passing a model as its @children()@.  The
   -- children may have a different dimension than the result.
   Apply :: Text -> SomeModel -> Model d
@@ -154,6 +176,25 @@ facets f =
       named' "$fs" f.fs,
       named' "$fn" f.fn
     ]
+
+-- | An OpenSCAD string literal.
+ppString :: Text -> Doc ann
+ppString t = dquotes (pretty (T.concatMap esc t))
+  where
+    esc '"' = "\\\""
+    esc '\\' = "\\\\"
+    esc '\n' = "\\n"
+    esc '\r' = "\\r"
+    esc '\t' = "\\t"
+    esc c = T.singleton c
+
+-- | The arguments to @color()@.  Opacity is left out when it is the default.
+ppColor :: Color -> [Doc ann]
+ppColor (Color p a) =
+  hue p : [named "alpha" (pretty a) | a /= 1]
+  where
+    hue (Css n) = ppString n
+    hue (Rgb r g b) = prettyVec [r, g, b]
 
 block :: [Doc ann] -> Doc ann
 block xs = vcat [nest 2 (vcat (lbrace : xs)), rbrace]
@@ -246,6 +287,7 @@ instance forall d. (KnownDim d) => Pretty (Model d) where
     Hidden x -> "*" <+> pretty x
     Debug x -> "#" <+> pretty x
     Background x -> "%" <+> pretty x
+    Colored c x -> "color" <> align (tupled (ppColor c)) <+> block [pretty x]
     Apply n m -> pretty n <> "()" <+> block [pretty m]
     Children -> "children();"
 

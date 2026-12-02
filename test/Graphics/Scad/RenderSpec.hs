@@ -190,6 +190,37 @@ spec = do
     it "debug" $ shape (debug (circle 1)) `shouldBe` "# circle(1.0);"
     it "background" $ shape (background (circle 1)) `shouldBe` "% circle(1.0);"
 
+  describe "color" $ do
+    it "by CSS name" $
+      shape (color "red" (circle 1)) `shouldBe` "color(\"red\") {\n  circle(1.0);\n}"
+    it "by hex string" $
+      shape (color "#ff8000" (circle 1)) `shouldBe` "color(\"#ff8000\") {\n  circle(1.0);\n}"
+    it "by RGB" $
+      shape (color (rgb 1 0 0.5) (circle 1))
+        `shouldBe` "color([1.0, 0.0, 0.5]) {\n  circle(1.0);\n}"
+    it "with alpha on a CSS name" $
+      shape (color "red" {alpha = 0.5} (circle 1))
+        `shouldBe` "color(\"red\", alpha = 0.5) {\n  circle(1.0);\n}"
+    it "with alpha on RGB" $
+      shape (color (rgb 0 1 0) {alpha = 0.25} (circle 1))
+        `shouldBe` "color([0.0, 1.0, 0.0], alpha = 0.25) {\n  circle(1.0);\n}"
+    it "escapes the name" $
+      shape (color (css "a\"b\\c") (circle 1))
+        `shouldBe` "color(\"a\\\"b\\\\c\") {\n  circle(1.0);\n}"
+    it "escapes control characters in the name" $
+      shape (color (css "a\nb\tc") (circle 1))
+        `shouldBe` "color(\"a\\nb\\tc\") {\n  circle(1.0);\n}"
+    it "colors a Part's material but not its cuts" $
+      shape (realize (color "red" (positive (circle 1) <> negative (circle 2))))
+        `shouldBe` shape (color "red" (circle 1) <-> circle 2)
+    it "shares equal colored module bodies" $
+      shape
+        ( (color "red" # circle 1)
+            <||> (color "red" # circle 2)
+            <||> (color "blue" # circle 3)
+        )
+        `shouldSatisfy` \t -> length (T.breakOnAll "module " t) == 2
+
   describe "modules" $ do
     it "hoists a body and applies it to its children" $
       shape ((\c -> translate (V2 1 0) c) # circle 1)

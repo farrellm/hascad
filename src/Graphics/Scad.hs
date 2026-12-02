@@ -18,6 +18,13 @@
 -- > bracket :: Form'
 -- > bracket = realize (positive (box (V3 30 30 2)) <> boss)
 --
+-- 'color' paints a model or the material of a 'Part', and OpenSCAD keeps
+-- the colors when it exports 3MF, which is what a multi-material printer is
+-- sliced from:
+--
+-- > twoTone :: Form'
+-- > twoTone = cube 10 <||> color "red" (translate (V3 0 0 7.5) (cube 5))
+--
 -- This module re-exports the DSL.  Import "Graphics.Scad.Model" as well if you want
 -- the AST constructors.
 module Graphics.Scad
@@ -115,6 +122,13 @@ module Graphics.Scad
     debug,
     background,
 
+    -- * Color
+    Color (..),
+    Paint (..),
+    Colorable (..),
+    css,
+    rgb,
+
     -- * Sharing
     (#),
     (##),
@@ -122,6 +136,7 @@ module Graphics.Scad
 where
 
 import Graphics.Scad.Boolean
+import Graphics.Scad.Color
 import Graphics.Scad.Dimension (Dimension (..), KnownDim)
 import Graphics.Scad.Facet (Facet, defaultFacet, extrudeSlices, fragments)
 import Graphics.Scad.Model (Form, Model, Module, Radian (..), Shape, phi, tau)

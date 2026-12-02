@@ -2,6 +2,10 @@
 
 ## 0.1.0.0 -- unreleased
 
+* Added `color`, which renders OpenSCAD's `color()` and survives 3MF export for
+  multi-material printing.  A `Color` is a `Paint` (a CSS name or hex string, or
+  `rgb` components) and an `alpha`; string literals are opaque CSS colors.
+  Coloring a `Part` paints its material and leaves its cuts uncolored.
 * **Breaking:** the union and intersection operators are now `<||>` and `<&&>`
   (formerly `<+>` and `<#>`); `<->` is unchanged.
 * Added `Part`, a lawful monoid of signed models: `positive` adds material and
