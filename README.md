@@ -43,6 +43,10 @@ into source with `render`, `renderText`, `printScad` or `writeScad`.
   left to right, so a component can carry its own clearance into whatever it
   is appended to; `realize` turns it into a model.
 - **Modifiers** — `hidden`, `debug`, `background` (OpenSCAD's `*`, `#`, `%`).
+- **Color** — `color` takes a CSS name or `#rrggbb` string literal, `rgb r g b`,
+  or either with an opacity, `"red" {alpha = 0.5}`. It applies to a model or to
+  a `Part`, where it paints the material and leaves the cuts alone. As in
+  OpenSCAD, the outer color wins when colors are nested.
 - **Sharing** — `#` and `##` lift a Haskell function into an OpenSCAD module;
   see below.
 
@@ -52,6 +56,20 @@ below the undercut limit come out with usable flanks; a shifted planetary is lai
 out at the wider centre distance its shifts imply. The helix angle of the
 herringbone is the caller's, defaulting to 45°. `examples/Example.hs` has
 runnable models.
+
+## Multi-color printing
+
+OpenSCAD keeps `color()` when it exports 3MF, so a colored model reaches the
+slicer with its colors attached:
+
+```
+$ openscad --backend=manifold -o model.3mf model.scad
+```
+
+That export is a single object with colored faces. To get each top-level piece
+as its own object instead, so that a filament can be assigned to each one, add
+`--enable=lazy-union`. The walls of a cut take the color of the cutter, which is
+why coloring a `Part` leaves its cuts uncolored.
 
 ## Modules from functions
 
