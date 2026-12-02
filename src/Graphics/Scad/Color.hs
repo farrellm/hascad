@@ -32,6 +32,13 @@ instance Colorable (Eff es (Model d)) where
 -- cutter, so coloring cuts would paint a part's color onto its neighbours;
 -- leaving them uncolored leaves those walls uncolored too, unless an outer
 -- 'color' covers the realized model.
+--
+-- That includes a part's cuts through its own material: the bore of a boss
+-- with a hole comes out uncolored, and a multi-material slicer gives it the
+-- default filament.  To color every face of one part, color it after
+-- realizing it:
+--
+-- > color "red" (realize (positive (cylinder 4 6) <> negative (cylinder 10 2)))
 instance (Colorable a) => Colorable (Part a) where
   color c (Part xs) = Part (fmap paintSign xs)
     where
