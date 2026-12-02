@@ -183,6 +183,9 @@ ppString t = dquotes (pretty (T.concatMap esc t))
   where
     esc '"' = "\\\""
     esc '\\' = "\\\\"
+    esc '\n' = "\\n"
+    esc '\r' = "\\r"
+    esc '\t' = "\\t"
     esc c = T.singleton c
 
 -- | The arguments to @color()@.  Opacity is left out when it is the default.

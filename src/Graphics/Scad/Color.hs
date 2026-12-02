@@ -28,10 +28,10 @@ instance Colorable (Model d) where
 instance Colorable (Eff es (Model d)) where
   color c = fmap (Colored c)
 
--- | Colors the material only.  A cut stays uncolored, so the walls of a
--- clearance hole are left the color of whatever the hole is cut into; the
--- walls of a cut take the color of the cutter, so coloring cuts would paint
--- a part's color onto its neighbours.
+-- | Colors the material only.  The walls of a cut take the color of the
+-- cutter, so coloring cuts would paint a part's color onto its neighbours;
+-- leaving them uncolored leaves those walls uncolored too, unless an outer
+-- 'color' covers the realized model.
 instance (Colorable a) => Colorable (Part a) where
   color c (Part xs) = Part (fmap paintSign xs)
     where

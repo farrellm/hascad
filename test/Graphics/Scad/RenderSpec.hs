@@ -207,6 +207,9 @@ spec = do
     it "escapes the name" $
       shape (color (css "a\"b\\c") (circle 1))
         `shouldBe` "color(\"a\\\"b\\\\c\") {\n  circle(1.0);\n}"
+    it "escapes control characters in the name" $
+      shape (color (css "a\nb\tc") (circle 1))
+        `shouldBe` "color(\"a\\nb\\tc\") {\n  circle(1.0);\n}"
     it "colors a Part's material but not its cuts" $
       shape (realize (color "red" (positive (circle 1) <> negative (circle 2))))
         `shouldBe` shape (color "red" (circle 1) <-> circle 2)
