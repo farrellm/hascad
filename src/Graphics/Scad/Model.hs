@@ -27,10 +27,10 @@ module Graphics.Scad.Model
   )
 where
 
+import Data.Text qualified as T
 import Graphics.Scad.Dimension
 import Graphics.Scad.Facet (Facet (..))
 import Graphics.Scad.Vector (V2 (..), V3 (..))
-import Data.Text qualified as T
 import Prettyprinter
 
 -- | An angle in radians.  OpenSCAD works in degrees; the conversion happens
