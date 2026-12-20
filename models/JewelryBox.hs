@@ -1,6 +1,7 @@
 {-# LANGUAGE BlockArguments #-}
 
--- | A box with a lid on a print-in-place hinge along its back.
+-- | A box with two drawers under a shallow tray, and a lid over the tray on a
+-- print-in-place hinge along its back.
 --
 -- Modelled closed and upright: x runs across, the back is the plane y = 0 with
 -- the box in front of it, towards negative y, and it stands on z = 0.
@@ -10,18 +11,41 @@ import Component.Hinge
 import Graphics.Scad
 
 render :: IO ()
-render = writeScad "jewelry-box.scad" box1
+render = do
+  writeScad "jewelry-box.scad" box1
+  writeScad "jewelry-box-drawer.scad" drawer1
 
 -- | The box lying on its back with the lid open at a right angle, flat on the
 -- bed beside it: the pose to print in.
 box1 :: Form'
 box1 = fa 3 . fs 0.3 $ backDown (body <||> open (pi / 2) lid)
 
--- | Outside dimensions with the lid closed, not counting its finger lip.
+-- | One of the two drawers, which are alike, standing on its bottom to print.
+drawer1 :: Form'
+drawer1 = drawer
+
+-- | Outside dimensions with the lid closed, not counting its finger lip or the
+-- pulls of the drawers.
 width, depth, height :: Double
 width = 80
 depth = 50
-height = 35
+height = rim + wall
+
+-- | The inside heights of the tray and of the opening for each drawer.
+trayHeight, drawerHeight :: Double
+trayHeight = 10
+drawerHeight = 15
+
+-- | The top of the walls, which the lid rests on.
+rim :: Double
+rim = trayFloor + trayHeight
+
+trayFloor :: Double
+trayFloor = wall + 2 * (drawerHeight + wall)
+
+-- | The floors that the drawers stand on.
+drawerFloors :: [Double]
+drawerFloors = [wall, 2 * wall + drawerHeight]
 
 -- | Thickness of the walls and the lid.
 wall :: Double
@@ -45,11 +69,22 @@ body =
     )
   where
     r = hinge.radius
-    rim = height - wall
     shell =
-      translate (V3 0 (-depth / 2) (rim / 2)) (box (V3 width depth rim))
-        <-> translate (V3 0 (-depth / 2) (wall + height / 2)) do
-          box (V3 (width - 2 * wall) (depth - 2 * wall) height)
+      difference
+        (slab width (-depth, 0) (0, rim))
+        (tray : [slab inside (-(depth + 1), -wall) (z, z + drawerHeight) | z <- drawerFloors])
+    inside = width - 2 * wall
+    -- The front slopes at 45 degrees, as it would otherwise be a ceiling with
+    -- nothing under it when the box prints on its back.
+    tray =
+      let front = wall - depth
+       in across
+            inside
+            [ V2 (-wall) trayFloor,
+              V2 (-wall) (rim + 1),
+              V2 (front - 1) (rim + 1),
+              V2 (front + trayHeight) trayFloor
+            ]
     -- Square at the back, for the lid to come to rest against.
     knuckle x =
       barrel hinge r hinge.segment x
@@ -59,7 +94,7 @@ body =
 lid :: Form'
 lid =
   difference
-    (union ([plate, rim] <> concat [[barrel hinge r w x, web x] | x <- moving hinge]))
+    (union ([plate, lip] <> concat [[barrel hinge r w x, web x] | x <- moving hinge]))
     (cones hinge clearance)
   where
     r = hinge.radius
@@ -71,16 +106,47 @@ lid =
     front = -(depth + 2)
     plate =
       slab width (front, back) (height - wall, height)
-    -- Fits inside the walls, to keep the lid in line.
-    rim =
-      let inset = wall + clearance
-          inside = width - 2 * inset
+    -- Fits inside the walls, to keep the lid in line, and stops short of the
+    -- slope at the front of the tray.
+    lip =
+      let w' = width - 2 * (wall + clearance)
+          y = 2 * wall + clearance * sqrt 2 - depth
           z = (height - 2 * wall, height - wall)
-       in slab inside (inset - depth, back) z
-            <-> slab (inside - 2 * wall) (inset - depth + wall, back - wall) z
+       in slab w' (y, back) z
+            <-> slab (w' - 2 * wall) (y + wall, back - wall) z
     web x =
       translate (V3 x 0 0) do
         slab w (back - wall, -r) (height - wall, height)
+
+-- | A drawer, standing on z = 0 with its back at y = 0. It is as deep as its
+-- opening, so that it is flush with the front when it is pushed home.
+drawer :: Form'
+drawer =
+  slab w (front, 0) (0, h)
+    <-> slab (w - 2 * wall) (front + wall, -wall) (wall, h + 1)
+    <||> pull
+  where
+    w = width - 2 * (wall + clearance)
+    h = drawerHeight - 2 * clearance
+    front = wall - depth
+    -- Slopes out at 45 degrees, to print without support.
+    pull =
+      let top = h - 3
+          out = 5
+          bottom = top - out - 2
+       in across
+            (width / 4)
+            [ V2 (front + wall / 2) bottom,
+              V2 front bottom,
+              V2 (front - out) (bottom + out),
+              V2 (front - out) top,
+              V2 (front + wall / 2) top
+            ]
+
+-- | A convex outline in y and z, drawn out to a width centered across the box.
+across :: Double -> [V2 Double] -> Form'
+across w =
+  rotate' (V3 (pi / 2) 0 (pi / 2)) . linearExtrude w True 2 0 . convex
 
 -- | A block centered across the box, between two values of y and of z.
 slab :: Double -> (Double, Double) -> (Double, Double) -> Form'

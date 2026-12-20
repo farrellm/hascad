@@ -30,6 +30,7 @@ gearbox.scad
 
 # written by `JewelryBox.render`
 jewelry-box.scad
+jewelry-box-drawer.scad
 
 # written by `Mailbox.render`
 box.scad
