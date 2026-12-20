@@ -7,8 +7,8 @@ A Haskell DSL that generates OpenSCAD source, and the models built with it. See
 
 - `src/` — the DSL, `Graphics.Scad.*`. `Graphics.Scad` re-exports all of it.
 - `models/` — things drawn with it:
-  - `Gearbox`, `JewelryBox`, `Mailbox` — one module for each model, at the top
-    level.
+  - `Gearbox`, `JewelryBox`, `Mailbox`, `SwitchPlate` — one module for each
+    model, at the top level.
   - `Component/` — pieces for any model to use: `Component.Gear`,
     `Component.Hinge`, `Component.Clevis`, `Component.Swivel`.
   - `Mailbox/` — pieces of one model only go in a directory named after it, as

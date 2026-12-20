@@ -12,6 +12,7 @@ Each `render` writes to the repository root:
 | `Gearbox` | `gearbox.scad`: a planetary gearbox that prints assembled |
 | `JewelryBox` | `jewelry-box.scad`: the box and its lid; `jewelry-box-drawer.scad`: a drawer, to print twice |
 | `Mailbox` | `box.scad`: the box and its door; `flag.scad`: the flag, which snaps in; `hinge-test.scad`: the hinge alone, to print first |
+| `SwitchPlate` | `switch-plate.scad`, `switch-plate-gears.scad`, `switch-plate-frame.scad`, `switch-plate-lever.scad`: the four parts of a geared light switch cover; `switch-plate-assembled.scad`: all of them in place, only to look at |
 
 ## Writing a model
 
