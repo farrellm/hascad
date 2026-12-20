@@ -56,12 +56,17 @@ hollow t x =
       mailbox (2 * x) (x - t)
 
 -- | 'hollow' with its share of the hinge, the cones the door turns on, and a
--- dimple for the door's catch, and a hole for the flag.
+-- dimple for the door's catch, and a hole and stops for the flag.
 body :: Double -> Double -> Double -> Form'
 body c t x =
   union
     ( difference
-        (union ((hollow t x <-> corner) : [barrel t x r w y | y <- [-2 * w, 0, 2 * w]]))
+        ( union
+            ( (hollow t x <-> corner)
+                : flagStops t x
+                : [barrel t x r w y | y <- [-2 * w, 0, 2 * w]]
+            )
+        )
         ([barrel t x slot w y | y <- [-w, w]] <> [catch c t x 0.15, flagHole t x])
         : cones t x 0
     )
@@ -222,6 +227,36 @@ flagHole t x =
     -- Between the peg and each flat: snug, for the flag to stay where it is put.
     fit = 0.1
 
+-- | Two stops on the outside of the wall, one in front of the flag when it is
+-- upright and one under it when it lies back.
+flagStops :: Double -> Double -> Form'
+flagStops t x =
+  translate (flagPivot x) do
+    translate (V3 reach 0 (flagHub t + 2.25)) stop
+      <||> translate (V3 (-12) 0 (-reach)) (rotate (pi / 2) (V3 0 1 0) stop)
+  where
+    stop = flagStop t
+    gap = 0.1
+    reach = flagArm t / 2 + gap
+
+-- | A stop on a wall facing positive y. Its flat face, towards negative x, is
+-- for the flag to rest on; the other sides slope down to the wall at 45
+-- degrees, so that it needs no support.
+flagStop :: Double -> Form'
+flagStop t =
+  linearExtrude long True 2 0 (ramps 0 0.8 0 slope)
+    <&&> rotate (pi / 2) (V3 0 1 0) do
+      linearExtrude long True 2 0 (ramps (-0.75) 0.75 slope slope)
+  where
+    long = 10 * t
+    -- Less than half as proud of the wall as the flag, and sunk halfway into it.
+    proud = 0.6 * t
+    sunk = t / 2
+    slope = proud + sunk
+    -- A top from @a@ to @b@, spreading by @l@ and @r@ down to its foot.
+    ramps a b l r =
+      convex [V2 (a - l) (-sunk), V2 (b + r) (-sunk), V2 b proud, V2 a proud]
+
 -- | A flag pointing along positive y, lying on its outside with its peg
 -- upright at the origin. The top of the plate goes against the wall.
 flag :: Double -> Double -> Form'
@@ -242,9 +277,17 @@ flag t x =
   where
     thick = 1.5 * t
     skin = 1
-    hub = pegRadius t + 2.5
-    arm = 2.5 * t
+    hub = flagHub t
+    arm = flagArm t
     len = 1.4 * x
+
+-- | The radius of the flag's round end.
+flagHub :: Double -> Double
+flagHub t = pegRadius t + 2.5
+
+-- | The width of the flag's arm.
+flagArm :: Double -> Double
+flagArm t = 2.5 * t
 
 -- | A round peg split into two prongs, with a barb to snap behind a wall of
 -- thickness @t@ that starts @root@ above its foot.
