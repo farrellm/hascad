@@ -7,6 +7,7 @@
 module JewelryBox where
 
 import Graphics.Scad
+import Hinge
 
 render :: IO ()
 render = writeScad "jewelry-box.scad" box1
@@ -38,11 +39,12 @@ body :: Form'
 body =
   union
     ( difference
-        (union (shell : [knuckle x | x <- [-2 * segment, 0, 2 * segment]]))
-        [barrel (hingeRadius + clearance) segment x | x <- [-segment, segment]]
-        : cones 0
+        (union (shell : [knuckle x | x <- still hinge]))
+        [barrel hinge (r + clearance) hinge.segment x | x <- moving hinge]
+        : cones hinge 0
     )
   where
+    r = hinge.radius
     rim = height - wall
     shell =
       translate (V3 0 (-depth / 2) (rim / 2)) (box (V3 width depth rim))
@@ -50,20 +52,21 @@ body =
           box (V3 (width - 2 * wall) (depth - 2 * wall) height)
     -- Square at the back, for the lid to come to rest against.
     knuckle x =
-      barrel hingeRadius segment x
-        <||> translate (V3 x (-hingeRadius / 2) (height - hingeRadius / 2)) do
-          box (V3 segment hingeRadius hingeRadius)
+      barrel hinge r hinge.segment x
+        <||> translate (V3 x (-r / 2) (height - r / 2)) do
+          box (V3 hinge.segment r r)
 
 lid :: Form'
 lid =
   difference
-    (union ([plate, rim] <> concat [[barrel hingeRadius w x, web x] | x <- [-segment, segment]]))
-    (cones clearance)
+    (union ([plate, rim] <> concat [[barrel hinge r w x, web x] | x <- moving hinge]))
+    (cones hinge clearance)
   where
-    w = segment - 2 * clearance
+    r = hinge.radius
+    w = hinge.segment - 2 * clearance
     -- The back edge of the lid, which meets the corner of the box's knuckles
     -- when it is open by a right angle and 'past'.
-    back = -(hingeRadius * (1 + cos past + sin past))
+    back = -(r * (1 + cos past + sin past))
     -- Overhangs the front, to lift it by.
     front = -(depth + 2)
     plate =
@@ -77,7 +80,7 @@ lid =
             <-> slab (inside - 2 * wall) (inset - depth + wall, back - wall) z
     web x =
       translate (V3 x 0 0) do
-        slab w (back - wall, -hingeRadius) (height - wall, height)
+        slab w (back - wall, -r) (height - wall, height)
 
 -- | A block centered across the box, between two values of y and of z.
 slab :: Double -> (Double, Double) -> (Double, Double) -> Form'
@@ -87,46 +90,23 @@ slab w (y0, y1) (z0, z1) =
 
 -- | Open the lid by an angle.
 open :: Double -> Form' -> Form'
-open a =
-  translate hingeAxis . rotate (-a) (V3 1 0 0) . translate (negate <$> hingeAxis)
+open a = turn hinge (-a)
 
 -- | Lay a model on its back.
 backDown :: Form' -> Form'
 backDown = rotate (-(pi / 2)) (V3 1 0 0)
 
--- | A radius in from both the back and the top, so that the top of the lid
--- comes level with the back of the box when it is open at a right angle.
-hingeAxis :: V3 Double
-hingeAxis = V3 0 (-hingeRadius) (height - hingeRadius)
-
-hingeRadius :: Double
-hingeRadius = 3
-
--- | The width of each of the five hinge knuckles.
-segment :: Double
-segment = width / 5
-
--- | A cylinder of radius @r@ and width @w@ on the hinge axis, centered at @x@.
-barrel :: Double -> Double -> Double -> Form'
-barrel r w x =
-  translate (hingeAxis + V3 x 0 0) do
-    rotate (pi / 2) (V3 0 1 0) (cylinder w r)
-
--- | The four cones the lid turns on, each pointing from a knuckle of the box
--- into one of the lid's. At 45 degrees they print without support. Cut the
--- sockets with @c@ of clearance, measured square to the slope.
-cones :: Double -> [Form']
-cones c =
-  [ translate (hingeAxis + V3 (x - d * segment / 2) 0 0) do
-      rotate (d * pi / 2) (V3 0 1 0) do
-        translate (V3 0 0 ((len - root) / 2)) do
-          cylinder2 (len + root) (base + root, base - len)
-  | x <- [-segment, segment],
-    d <- [-1, 1]
-  ]
+-- | The hinge along the back. Its axis is a radius in from both the back and
+-- the top, so that the top of the lid comes level with the back of the box
+-- when it is open at a right angle.
+hinge :: Hinge
+hinge =
+  Hinge
+    { axis = V3 0 (-r) (height - r),
+      along = V3 1 0 0,
+      radius = r,
+      cone = 2,
+      segment = width / 5
+    }
   where
-    -- The cone starts inside its own knuckle, to join it solidly.
-    root = 0.5
-    tip = 0.3
-    base = 2 + c * sqrt 2
-    len = 2 - tip + c
+    r = 3

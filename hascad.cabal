@@ -38,6 +38,7 @@ common lang
 library
     import:           warnings, lang
     other-modules:    Duck
+                      Hinge
                       JewelryBox
                       Mailbox
     exposed-modules:  Graphics.Scad

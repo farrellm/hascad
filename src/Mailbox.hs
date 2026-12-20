@@ -4,6 +4,7 @@ module Mailbox where
 
 import Duck (duck)
 import Graphics.Scad
+import Hinge
 
 render :: IO ()
 render = do
@@ -29,7 +30,7 @@ hingeTest =
   let x = 20
       t = 2
       c = 0.3
-      V3 _ _ az = hingeAxis t x
+      V3 _ _ az = (hinge t x).axis
       h = 10
    in fa 3 . fs 0.3 $
         openingDown do
@@ -64,18 +65,18 @@ body c t x =
         ( union
             ( (hollow t x <-> corner)
                 : flagStops t x
-                : [barrel t x r w y | y <- [-2 * w, 0, 2 * w]]
+                : [barrel h r h.segment y | y <- still h]
             )
         )
-        ([barrel t x slot w y | y <- [-w, w]] <> [catch c t x 0.15, flagHole t x])
-        : cones t x 0
+        ([barrel h slot h.segment y | y <- moving h] <> [catch c t x 0.15, flagHole t x])
+        : cones h 0
     )
   where
-    r = hingeRadius t
-    w = knuckle x
+    h = hinge t x
+    r = h.radius
     -- The bottom front edge, left to the round knuckles so the door can pass.
     corner =
-      translate (hingeAxis t x + V3 r 0 (-r)) do
+      translate (h.axis + V3 r 0 (-r)) do
         box (V3 (2 * r) (2 * x + 1) (2 * r))
     -- Room for the necks of the door's knuckles to turn.
     slot = sqrt (neck t ^ (2 :: Int) + (r + c) ^ (2 :: Int)) + c
@@ -93,13 +94,13 @@ door c t x =
 blank :: Double -> Double -> Double -> Form'
 blank c t x =
   difference
-    (union (panel : concat [[barrel t x r w' y, web y] | y <- [-w, w]]))
-    (cones t x c)
+    (union (panel : concat [[barrel h r w y, web y] | y <- moving h]))
+    (cones h c)
   where
-    r = hingeRadius t
-    w = knuckle x
-    w' = w - 2 * c
-    V3 ax _ az = hingeAxis t x
+    h = hinge t x
+    r = h.radius
+    w = h.segment - 2 * c
+    V3 ax _ az = h.axis
     -- As deep as a knuckle, so that both lie on the bed when folded back.
     plug = 2 * r
     lip = 1
@@ -121,8 +122,8 @@ blank c t x =
         ]
     -- Joins a knuckle to the panel above it.
     web y =
-      let h = r + 2 * c
-       in translate (V3 ax y (az + h / 2)) (box (V3 (2 * neck t) w' h))
+      let tall = r + 2 * c
+       in translate (V3 ax y (az + tall / 2)) (box (V3 (2 * neck t) w tall))
 
 -- | The duck, set flush into the outside of the closed door, and grown by @e@
 -- on every side. Cut the recess with a slightly grown one: if the duck fills
@@ -141,10 +142,7 @@ inlay t x e =
 
 -- | Turn the door open by an angle about the hinge.
 swing :: Double -> Double -> Double -> Form' -> Form'
-swing t x a =
-  translate axis . rotate a (V3 0 1 0) . translate (negate <$> axis)
-  where
-    axis = hingeAxis t x
+swing t x = turn (hinge t x)
 
 -- | The bump that holds the door shut, grown by @e@. It reaches past the plug
 -- by twice the clearance and a bit, as the hinge lets the door drop by @c@. A
@@ -159,48 +157,24 @@ catch c t x e =
     top = x - t + c + 0.2
     h = 2 * c + 0.2 + root
 
--- | A cylinder of radius @r@ and width @w@ on the hinge axis, centered at @y@.
-barrel :: Double -> Double -> Double -> Double -> Double -> Form'
-barrel t x r w y =
-  translate (hingeAxis t x + V3 0 y 0) do
-    rotate (pi / 2) (V3 1 0 0) (cylinder w r)
-
--- | The four cones the door turns on, each pointing from a knuckle of the box
--- into one of the door's. At 45 degrees they print without support, where a
--- pin would have to bridge. Cut the sockets with @c@ of clearance, measured
--- square to the slope.
-cones :: Double -> Double -> Double -> [Form']
-cones t x c =
-  [ translate (hingeAxis t x + V3 0 (y - d * w / 2) 0) do
-      rotate (-(d * pi / 2)) (V3 1 0 0) do
-        translate (V3 0 0 ((len - root) / 2)) do
-          cylinder2 (len + root) (base + root, base - len)
-  | y <- [-w, w],
-    d <- [-1, 1]
-  ]
+-- | The hinge along the bottom of the door. Its axis is a radius in from both
+-- the bottom of the box and its front rim, to stay within the outline of the
+-- box.
+hinge :: Double -> Double -> Hinge
+hinge t x =
+  Hinge
+    { axis = V3 (x - r) 0 (r - x),
+      along = V3 0 1 0,
+      radius = r,
+      cone = 0.8 * t,
+      segment = 2 * x / 5
+    }
   where
-    w = knuckle x
-    -- The cone starts inside its own knuckle, to join it solidly.
-    root = 0.5
-    tip = 0.3
-    base = 0.8 * t + c * sqrt 2
-    len = 0.8 * t - tip + c
-
--- | The hinge axis, a radius in from both the bottom of the box and its front
--- rim, so the hinge stays within the outline of the box.
-hingeAxis :: Double -> Double -> V3 Double
-hingeAxis t x = V3 (x - hingeRadius t) 0 (hingeRadius t - x)
-
-hingeRadius :: Double -> Double
-hingeRadius t = 1.25 * t
+    r = 1.25 * t
 
 -- | Half the thickness of the necks joining the door to its knuckles.
 neck :: Double -> Double
 neck t = 0.75 * t
-
--- | The width of each of the five hinge knuckles.
-knuckle :: Double -> Double
-knuckle x = 2 * x / 5
 
 -- | A mailbox of length @l@ along x, with an arch of radius @r@ on walls of
 -- height @r@. The arch is centered on the origin.
