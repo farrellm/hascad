@@ -1,4 +1,4 @@
--- | The duck on the door of "JewelryBox", traced from the alpha channel of
+-- | The duck on the door of "Mailbox", traced from the alpha channel of
 -- @duck.png@ with potrace and simplified.
 module Duck (duck) where
 

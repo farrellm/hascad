@@ -1,6 +1,6 @@
 {-# LANGUAGE BlockArguments #-}
 
-module JewelryBox where
+module Mailbox where
 
 import Duck (duck)
 import Graphics.Scad

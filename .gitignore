@@ -28,7 +28,7 @@ test.scad
 # written by `Work.render`
 work.scad
 
-# written by `JewelryBox.render`
+# written by `Mailbox.render`
 box.scad
 hinge-test.scad
 flag.scad
