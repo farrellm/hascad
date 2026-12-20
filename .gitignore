@@ -31,6 +31,7 @@ work.scad
 # written by `JewelryBox.render`
 box.scad
 hinge-test.scad
+flag.scad
 
 # emacs autosave and lock files
 \#*\#

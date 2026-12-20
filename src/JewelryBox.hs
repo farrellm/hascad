@@ -9,6 +9,7 @@ render :: IO ()
 render = do
   writeScad "box.scad" box1
   writeScad "hinge-test.scad" hingeTest
+  writeScad "flag.scad" flag1
 
 -- | The box standing on its opening with the door folded right back, flat on
 -- the bed: the pose to print in.
@@ -35,6 +36,10 @@ hingeTest =
           (body c t x <||> swing t x pi (blank c t x))
             <&&> translate (V3 (x - h / 2) 0 az) (box (V3 h (3 * x) 24))
 
+-- | The flag, a piece of its own, lying on its outside with the peg upright.
+flag1 :: Form'
+flag1 = fa 3 . fs 0.3 . color "red" $ flag 2 20
+
 -- | Turn a model so that the end facing positive x is on the bed.
 openingDown :: Form' -> Form'
 openingDown = rotate (pi / 2) (V3 0 1 0)
@@ -51,13 +56,13 @@ hollow t x =
       mailbox (2 * x) (x - t)
 
 -- | 'hollow' with its share of the hinge, the cones the door turns on, and a
--- dimple for the door's catch.
+-- dimple for the door's catch, and a hole for the flag.
 body :: Double -> Double -> Double -> Form'
 body c t x =
   union
     ( difference
         (union ((hollow t x <-> corner) : [barrel t x r w y | y <- [-2 * w, 0, 2 * w]]))
-        ([barrel t x slot w y | y <- [-w, w]] <> [catch c t x 0.15])
+        ([barrel t x slot w y | y <- [-w, w]] <> [catch c t x 0.15, flagHole t x])
         : cones t x 0
     )
   where
@@ -200,3 +205,65 @@ mailbox l r =
     box (V3 l (2 * r) r)
     <||> rotate (pi / 2) (V3 0 1 0) do
       cylinder l r
+
+-- | Where the flag turns, on the outside of the wall facing positive y. Near
+-- enough to the front to lie back along the wall when lowered, and far enough
+-- behind the door for the peg to miss its plug.
+flagPivot :: Double -> V3 Double
+flagPivot x = V3 (0.4 * x) x (-(0.3 * x))
+
+-- | The hole for the flag's peg. An octagon, with a flat uppermost as the box
+-- prints, so that it needs no support.
+flagHole :: Double -> Double -> Form'
+flagHole t x =
+  translate (flagPivot x) . rotate (pi / 2) (V3 1 0 0) . rotate (pi / 8) (V3 0 0 1) $
+    fn 8 (cylinder (3 * t) ((pegRadius t + fit) / cos (pi / 8)))
+  where
+    -- Between the peg and each flat: snug, for the flag to stay where it is put.
+    fit = 0.1
+
+-- | A flag pointing along positive y, lying on its outside with its peg
+-- upright at the origin. The top of the plate goes against the wall.
+flag :: Double -> Double -> Form'
+flag t x =
+  union
+    [ difference
+        ( union
+            [ cylinder' thick hub,
+              translate (V3 (-arm / 2) 0 0) (box' (V3 arm len thick)),
+              translate (V3 (-arm / 2) (len - 0.5 * x) 0) do
+                box' (V3 (0.45 * x) (0.5 * x) thick)
+            ]
+        )
+        -- Lets the prongs of the peg flex along some of the plate's thickness.
+        [translate (V3 0 0 skin) (cylinder' thick (pegRadius t + 1))],
+      translate (V3 0 0 skin) (peg t (thick - skin))
+    ]
+  where
+    thick = 1.5 * t
+    skin = 1
+    hub = pegRadius t + 2.5
+    arm = 2.5 * t
+    len = 1.4 * x
+
+-- | A round peg split into two prongs, with a barb to snap behind a wall of
+-- thickness @t@ that starts @root@ above its foot.
+peg :: Double -> Double -> Form'
+peg t root =
+  (cylinder' shaft r <||> barb)
+    <-> translate (V3 0 0 shaft) (box (V3 (1.2 * r) (4 * r) (4 * shaft)))
+  where
+    r = pegRadius t
+    shaft = root + t + 0.2
+    lip = 0.4
+    lead = 1
+    -- Only as wide as the split, or its ends would not squeeze through.
+    barb =
+      translate (V3 0 0 shaft) do
+        ( cylinder2' lip (r, r + lip)
+            <||> translate (V3 0 0 lip) (cylinder2' lead (r + lip, r + lip - lead))
+          )
+          <&&> box (V3 (4 * r) (1.2 * r) (4 * r))
+
+pegRadius :: Double -> Double
+pegRadius t = 1.5 * t
