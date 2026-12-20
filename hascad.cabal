@@ -38,8 +38,10 @@ common lang
 library
     import:           warnings, lang
     other-modules:    Mailbox.Duck
-    exposed-modules:  Component.Gear
+    exposed-modules:  Component.Clevis
+                      Component.Gear
                       Component.Hinge
+                      Component.Swivel
                       Gearbox
                       Graphics.Scad
                       Graphics.Scad.Boolean

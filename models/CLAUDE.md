@@ -35,6 +35,11 @@ Each `render` writes to the repository root:
   clearance, out of the part with `barrel`s at `moving`, and cut room for those
   knuckles out of the still part. `turn` opens it. `JewelryBox` is the simplest
   example.
+- `Component.Clevis` is a print-in-place hinge between two bars end to end,
+  folding from straight to a right angle. `Component.Swivel` is a print-in-place
+  joint that turns all the way round. Each gives a `Part` for either body, so
+  `realize (positive body <> fork j)` cuts what it needs; add anything that
+  should survive the cut after it. Print both lying down, z up.
 - `Component.Gear` makes gears and planetary gearboxes. Read its header before
   changing tooth counts, shifts, helix or backlash: they constrain each other.
 

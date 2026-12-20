@@ -10,7 +10,7 @@ A Haskell DSL that generates OpenSCAD source, and the models built with it. See
   - `Gearbox`, `JewelryBox`, `Mailbox` — one module for each model, at the top
     level.
   - `Component/` — pieces for any model to use: `Component.Gear`,
-    `Component.Hinge`.
+    `Component.Hinge`, `Component.Clevis`, `Component.Swivel`.
   - `Mailbox/` — pieces of one model only go in a directory named after it, as
     `Mailbox.Duck` does.
 - `examples/` — demonstration models, used by the `hascad` executable and by the
