@@ -28,6 +28,10 @@ test.scad
 # written by `Work.render`
 work.scad
 
+# written by `JewelryBox.render`
+box.scad
+hinge-test.scad
+
 # emacs autosave and lock files
 \#*\#
 .\#*
