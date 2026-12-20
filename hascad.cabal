@@ -58,7 +58,7 @@ library
                     , effectful-core
                     , prettyprinter
                     , text
-    hs-source-dirs:   src
+    hs-source-dirs:   src, models
 
 executable hascad
     import:           warnings, lang
