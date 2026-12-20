@@ -22,7 +22,7 @@ box1 = fa 3 . fs 0.3 $ backDown (body <||> open (pi / 2) lid)
 
 -- | One of the two drawers, which are alike, standing on its bottom to print.
 drawer1 :: Form'
-drawer1 = drawer
+drawer1 = fa 3 . fs 0.3 $ drawer
 
 -- | Outside dimensions with the lid closed, not counting its finger lip or the
 -- pulls of the drawers.
@@ -142,6 +142,13 @@ drawer =
               V2 (front - out) top,
               V2 (front + wall / 2) top
             ]
+            <-> groove top
+    -- Along the top of the pull, for a fingertip to catch on: 1.5 mm deep, with
+    -- a ridge of 1 mm left in front of it.
+    groove top =
+      translate (V3 0 (front - 2.2) (top + 0.3)) do
+        rotate (pi / 2) (V3 0 1 0) do
+          cylinder (width / 4 + 2) 1.8
 
 -- | A convex outline in y and z, drawn out to a width centered across the box.
 across :: Double -> [V2 Double] -> Form'
