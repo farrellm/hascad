@@ -2,9 +2,9 @@
 
 module Mailbox where
 
-import Duck (duck)
+import Component.Hinge
 import Graphics.Scad
-import Hinge
+import Mailbox.Duck (duck)
 
 render :: IO ()
 render = do

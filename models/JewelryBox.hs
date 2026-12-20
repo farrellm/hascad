@@ -6,8 +6,8 @@
 -- the box in front of it, towards negative y, and it stands on z = 0.
 module JewelryBox where
 
+import Component.Hinge
 import Graphics.Scad
-import Hinge
 
 render :: IO ()
 render = writeScad "jewelry-box.scad" box1

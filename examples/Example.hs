@@ -9,8 +9,8 @@ module Example
   )
 where
 
+import Component.Gear
 import Graphics.Scad
-import Graphics.Scad.Gear
 
 -- | Every model, by the name the command line knows it as.
 models :: [(Text, Form')]

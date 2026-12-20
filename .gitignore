@@ -25,8 +25,8 @@ cabal.project.local~
 # written by the default `hascad` run
 test.scad
 
-# written by `Work.render`
-work.scad
+# written by `Gearbox.render`
+gearbox.scad
 
 # written by `JewelryBox.render`
 jewelry-box.scad

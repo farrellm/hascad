@@ -6,9 +6,13 @@ A Haskell DSL that generates OpenSCAD source, and the models built with it. See
 ## Layout
 
 - `src/` — the DSL, `Graphics.Scad.*`. `Graphics.Scad` re-exports all of it.
-- `models/` — things drawn with it: `Mailbox` (with `Duck`, the inlay on its
-  door), `JewelryBox`, `Work` (a planetary gearbox), and what they share:
-  `Hinge` and `Graphics.Scad.Gear`.
+- `models/` — things drawn with it:
+  - `Gearbox`, `JewelryBox`, `Mailbox` — one module for each model, at the top
+    level.
+  - `Component/` — pieces for any model to use: `Component.Gear`,
+    `Component.Hinge`.
+  - `Mailbox/` — pieces of one model only go in a directory named after it, as
+    `Mailbox.Duck` does.
 - `examples/` — demonstration models, used by the `hascad` executable and by the
   tests.
 - `test/` — hspec. `test/golden/planetary.scad` is the expected output of

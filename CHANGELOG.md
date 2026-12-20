@@ -20,7 +20,7 @@
   argument to `polygon` was emitted unwrapped.
 * Module declarations are emitted in the order they are created, rather than in
   an order derived from comparing their bodies.
-* `Graphics.Scad.Gear` describes gears by tooth count rather than pitch radius.
+* `Component.Gear` describes gears by tooth count rather than pitch radius.
   `tooth` and `gear` take an `Int`; `Planetary` carries `sunTeeth`,
   `planetTeeth`, `backlash` and `height` in place of `rSun`, `rPlanet`,
   `planetOffset` and the height argument to `planetary`, and the ring's tooth
@@ -36,7 +36,7 @@
   radii `pitchRadius`, `baseRadius`, `rootRadius` and `tipRadius`.
 * `herringbone` derives its own slice count from the ambient `$fa` and `$fs`
   instead of leaving it to whatever `slices` happened to be in scope.  It draws
-  a 45° helix, so a small gear twists a long way -- the Work gearbox's planets
+  a 45° helix, so a small gear twists a long way -- the `Gearbox` model's planets
   turn 50.93° over each half -- and at `slices = 10` that put more rotation
   between one slice and the next than a tooth spans at its tip, which rendered
   the teeth as a stack of torn scales.  An explicit `slices` still wins.
@@ -44,7 +44,7 @@
   extruded a hair tall and sunk half of that, overlapping by 10µm so the union
   had something to bite on; but across the overlap the two twisted surfaces
   diverge, and the mesher rings every tooth of every gear with needle
-  triangles.  On the Work gearbox at a 10° helix that was 1862 such faces
+  triangles.  On the `Gearbox` model at a 10° helix that was 1862 such faces
   totalling 0.00067mm², 389 of them with no area at all, and a mesh 28% larger
   than it needed to be.  Each half is now extruded to exactly half the height,
   so a rendered gearbox no longer carries the fudge in its extrude heights or
@@ -91,7 +91,7 @@
   the gap it opened across the surface was only `cos beta` of what was asked
   for — and less again at the tip, because `helixTwist` pins the twist to the
   pitch radius and the local helix angle therefore grows with the radius.  On
-  the Work gearbox that was the worst case and the printed one: a 45° helix on
+  the `Gearbox` model that was the worst case and the printed one: a 45° helix on
   a planet whose tip stands half again its pitch radius out turned 0.2mm of
   asked-for clearance into 0.14mm measured across the rendered mesh, and a
   planet came off the bed fused to the ring.  `transverseBacklash` divides it

@@ -37,23 +37,23 @@ common lang
 
 library
     import:           warnings, lang
-    other-modules:    Duck
-                      Hinge
-                      JewelryBox
-                      Mailbox
-    exposed-modules:  Graphics.Scad
+    other-modules:    Mailbox.Duck
+    exposed-modules:  Component.Gear
+                      Component.Hinge
+                      Gearbox
+                      Graphics.Scad
                       Graphics.Scad.Boolean
                       Graphics.Scad.Color
                       Graphics.Scad.Dimension
                       Graphics.Scad.Facet
-                      Graphics.Scad.Gear
                       Graphics.Scad.Model
                       Graphics.Scad.Monad
                       Graphics.Scad.Primitive
                       Graphics.Scad.Render
                       Graphics.Scad.Transform
                       Graphics.Scad.Vector
-                      Work
+                      JewelryBox
+                      Mailbox
     build-depends:    containers
                     , effectful-core
                     , prettyprinter
@@ -72,8 +72,8 @@ test-suite hascad-test
     import:           warnings, lang
     type:             exitcode-stdio-1.0
     main-is:          Main.hs
-    other-modules:    Example
-                      Graphics.Scad.GearSpec
+    other-modules:    Component.GearSpec
+                      Example
                       Graphics.Scad.GoldenSpec
                       Graphics.Scad.RenderSpec
     build-depends:    hascad

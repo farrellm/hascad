@@ -5,7 +5,7 @@
 -- The first, middle and last knuckles belong to the part that stays still, and
 -- the two between them to the part that moves.  The still part carries 'cones'
 -- with no clearance, and the moving part has them cut out of it with some.
-module Hinge
+module Component.Hinge
   ( Hinge (..),
     still,
     moving,

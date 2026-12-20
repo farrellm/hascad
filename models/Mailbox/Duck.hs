@@ -1,6 +1,6 @@
 -- | The duck on the door of "Mailbox", traced from the alpha channel of
 -- @duck.png@ with potrace and simplified.
-module Duck (duck) where
+module Mailbox.Duck (duck) where
 
 import Graphics.Scad
 

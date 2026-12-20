@@ -1,10 +1,10 @@
-module Work where
+module Gearbox where
 
+import Component.Gear
 import Graphics.Scad
-import Graphics.Scad.Gear
 
 render :: IO ()
-render = writeScad "work.scad" model7
+render = writeScad "gearbox.scad" model7
 
 -- | The gearbox as it stood before the radius was squeezed: eight-tooth sun
 -- and planets on a 1.6 module, a 30° helix, and 26.5mm of ring blank.  Kept to
