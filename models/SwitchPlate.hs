@@ -152,19 +152,32 @@ pilot = 1.25
 
 plate :: Form'
 plate =
-  color "#5b5a33" . realize $
-    positive (slab (0, plateTop) (rounded 4 (V2 133 133)))
-      <> negative (slab (-1, 2) (rounded 2 (V2 40 110)))
-      <> negative (slab (-1, plateTop + 1) (rectangle (V2 openingWidth openingHeight)))
-      <> foldMap wallScrew [screwY, -screwY]
-      <> negative (engrave (V2 27 38) "ON")
-      <> negative (engrave (V2 27 (-38)) "OFF")
-      <> positive (atPlanets (tube (plateTop - 0.01, gearBottom) 8))
-      <> positive (atPlanets (tube (plateTop - 0.01, postTop) postRadius))
-      <> positive (union (fmap (\y -> translate (V3 0 y 0) stop) [pinCircle, -pinCircle]))
-      <> positive (translate (V3 pivotX 0 0) pivot)
+  color plateColor . realize $
+    plateBase
+      <> positive (translate (V3 pivotX 0 0) (tube (plateTop, pinTop) pinRadius))
       <> negative (atPlanets (tube (4, postTop + 1) pilot))
       <> negative (translate (V3 pivotX 0 0) (tube (6, pinTop + 1) pilot))
+
+plateColor, gearColor, frameColor, leverColor :: Color
+plateColor = "#5b5a33"
+gearColor = "#e3c79b"
+frameColor = "#5a3d24"
+leverColor = "#4a3520"
+
+-- | The plate, with the posts that the planets and the lever turn on, but not
+-- what holds those on.
+plateBase :: Part Form'
+plateBase =
+  positive (slab (0, plateTop) (rounded 4 (V2 133 133)))
+    <> negative (slab (-1, 2) (rounded 2 (V2 40 110)))
+    <> negative (slab (-1, plateTop + 1) (rectangle (V2 openingWidth openingHeight)))
+    <> foldMap wallScrew [screwY, -screwY]
+    <> negative (engrave (V2 27 38) "ON")
+    <> negative (engrave (V2 27 (-38)) "OFF")
+    <> positive (atPlanets (tube (plateTop - 0.01, gearBottom) 8))
+    <> positive (atPlanets (tube (plateTop - 0.01, postTop) postRadius))
+    <> positive (union (fmap (\y -> translate (V3 0 y 0) stop) [pinCircle, -pinCircle]))
+    <> positive (translate (V3 pivotX 0 0) (tube (plateTop - 0.01, leverBottom) 7.5))
   where
     -- For a countersunk 6-32 screw, which goes into the switch. The gears pass
     -- over its head.
@@ -174,19 +187,25 @@ plate =
           <||> translate (V3 0 0 (plateTop - 2.3)) (cylinder2' 2.31 (2, 4))
     -- Through a slot in the sun, to stop it at either end of its throw.
     stop = tube (plateTop - 0.01, gearTop - 0.2) pinRadius
-    pivot = tube (plateTop - 0.01, leverBottom) 7.5 <||> tube (plateTop, pinTop) pinRadius
 
 -- | The gears and the knob on the ring.
 gears :: Form'
 gears =
-  color "#e3c79b" . realize $
-    positive (translate (V3 0 0 (gearBottom + gearHeight / 2)) (planetary involute train))
-      <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / 42) spike | k <- [0 .. 41 :: Int]]))
-      <> positive knob
-      <> negative (atPlanets (through (circle (postRadius + clearance))))
-      <> negative (through sunHoles)
-      <> positive (translate (V3 pinCircle 0 0) pin)
+  color gearColor . realize $
+    gearsBase
+      <> positive (translate (V3 pinCircle 0 0) (tube (gearTop - 0.01, pinTop) pinRadius))
       <> negative (translate (V3 pinCircle 0 0) (tube (gearBottom + 2, pinTop + 1) pilot))
+
+-- | The gears, with the shoulder on the sun that the lever rests on, but not
+-- the pin that goes through the lever.
+gearsBase :: Part Form'
+gearsBase =
+  positive (translate (V3 0 0 (gearBottom + gearHeight / 2)) (planetary involute train))
+    <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / 42) spike | k <- [0 .. 41 :: Int]]))
+    <> positive knob
+    <> negative (atPlanets (through (circle (postRadius + clearance))))
+    <> negative (through sunHoles)
+    <> positive (translate (V3 pinCircle 0 0) (tube (gearTop - 0.01, leverBottom) 3.8))
   where
     gearSlab = slab (gearBottom, gearTop)
     through = slab (gearBottom - 1, gearTop + 1)
@@ -202,7 +221,6 @@ gears =
           slot (tau * 5 / 9) (5 * pi / 180)
         ]
     slot = arc pinCircle (pinRadius + clearance)
-    pin = tube (gearTop - 0.01, leverBottom) 3.8 <||> tube (gearTop - 0.01, pinTop) pinRadius
     -- The ball is cut off flat where it would overhang by more than 45 degrees.
     knob =
       let r = 11
@@ -214,10 +232,17 @@ gears =
 
 -- | Holds the planets on their posts, and the ring down.
 frame :: Form'
-frame =
-  color "#5a3d24" $
-    slab (postTop, postTop + 4) outline
-      <-> atPlanets (tube (postTop - 1, postTop + 5) 1.7)
+frame = frameWith 1.7
+
+frameThickness :: Double
+frameThickness = 4
+
+-- | The frame, with holes of a radius over the posts.
+frameWith :: Double -> Form'
+frameWith r =
+  color frameColor $
+    slab (postTop, postTop + frameThickness) outline
+      <-> atPlanets (tube (postTop - 1, postTop + frameThickness + 1) r)
   where
     d = centerDistance involute train
     -- Growing the outline and shrinking it again rounds the inside corners.
@@ -231,7 +256,7 @@ frame =
 -- | Reaches from its pivot, across the toggle, to the pin on the sun.
 lever :: Form'
 lever =
-  color "#4a3520" $
+  color leverColor $
     slab (leverBottom, leverTop) outline
       -- Reaches down through the sun, as the toggle may not come up as far as
       -- the rest of the lever.

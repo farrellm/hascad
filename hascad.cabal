@@ -41,6 +41,7 @@ library
     exposed-modules:  Component.Clevis
                       Component.Gear
                       Component.Hinge
+                      Component.SnapPin
                       Component.Swivel
                       Gearbox
                       Graphics.Scad
@@ -57,6 +58,7 @@ library
                       JewelryBox
                       Mailbox
                       SwitchPlate
+                      SwitchPlateSnap
     build-depends:    containers
                     , effectful-core
                     , prettyprinter

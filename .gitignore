@@ -44,6 +44,13 @@ switch-plate-frame.scad
 switch-plate-lever.scad
 switch-plate-assembled.scad
 
+# written by `SwitchPlateSnap.render`
+switch-plate-snap.scad
+switch-plate-snap-gears.scad
+switch-plate-snap-frame.scad
+switch-plate-snap-lever.scad
+switch-plate-snap-assembled.scad
+
 # emacs autosave and lock files
 \#*\#
 .\#*

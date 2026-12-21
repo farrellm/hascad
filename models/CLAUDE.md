@@ -13,6 +13,7 @@ Each `render` writes to the repository root:
 | `JewelryBox` | `jewelry-box.scad`: the box and its lid; `jewelry-box-drawer.scad`: a drawer, to print twice |
 | `Mailbox` | `box.scad`: the box and its door; `flag.scad`: the flag, which snaps in; `hinge-test.scad`: the hinge alone, to print first |
 | `SwitchPlate` | `switch-plate.scad`, `switch-plate-gears.scad`, `switch-plate-frame.scad`, `switch-plate-lever.scad`: the four parts of a geared light switch cover; `switch-plate-assembled.scad`: all of them in place, only to look at |
+| `SwitchPlateSnap` | The same five files, named `switch-plate-snap…`: `SwitchPlate` held together by snap pins instead of screws |
 
 ## Writing a model
 
@@ -41,6 +42,9 @@ Each `render` writes to the repository root:
   joint that turns all the way round. Each gives a `Part` for either body, so
   `realize (positive body <> fork j)` cuts what it needs; add anything that
   should survive the cut after it. Print both lying down, z up.
+- `Component.SnapPin` is a split pin with a barb, which holds a part on in
+  place of a screw. `realize (positive post <> snapPin p)` bores the post so
+  that the prongs are long enough to bend. `SwitchPlateSnap` uses it.
 - `Component.Gear` makes gears and planetary gearboxes. Read its header before
   changing tooth counts, shifts, helix or backlash: they constrain each other.
 
