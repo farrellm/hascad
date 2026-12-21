@@ -179,14 +179,16 @@ plateBase =
     <> positive (union (fmap (\y -> translate (V3 0 y 0) stop) [pinCircle, -pinCircle]))
     <> positive (translate (V3 pivotX 0 0) (tube (plateTop - 0.01, leverBottom) 7.5))
   where
-    -- For a countersunk 6-32 screw, which goes into the switch. The gears pass
-    -- over its head.
-    wallScrew y =
-      negative . translate (V3 0 y 0) $
-        tube (-1, plateTop + 1) 2
-          <||> translate (V3 0 0 (plateTop - 2.3)) (cylinder2' 2.31 (2, 4))
     -- Through a slot in the sun, to stop it at either end of its throw.
     stop = tube (plateTop - 0.01, gearTop - 0.2) pinRadius
+
+-- | For a countersunk 6-32 screw at a height on the plate, which goes into the
+-- switch. The gears pass over its head.
+wallScrew :: Double -> Part Form'
+wallScrew y =
+  negative . translate (V3 0 y 0) $
+    tube (-1, plateTop + 1) 2
+      <||> translate (V3 0 0 (plateTop - 2.3)) (cylinder2' 2.31 (2, 4))
 
 -- | The gears and the knob on the ring.
 gears :: Form'
@@ -200,17 +202,10 @@ gears =
 -- the pin that goes through the lever.
 gearsBase :: Part Form'
 gearsBase =
-  positive (translate (V3 0 0 (gearBottom + gearHeight / 2)) (planetary involute train))
-    <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / 42) spike | k <- [0 .. 41 :: Int]]))
-    <> positive knob
-    <> negative (atPlanets (through (circle (postRadius + clearance))))
-    <> negative (through sunHoles)
+  gearTrain
+    <> negative (throughGears sunHoles)
     <> positive (translate (V3 pinCircle 0 0) (tube (gearTop - 0.01, leverBottom) 3.8))
   where
-    gearSlab = slab (gearBottom, gearTop)
-    through = slab (gearBottom - 1, gearTop + 1)
-    -- Only for show.
-    spike = convex [V2 72.5 (-4), V2 78.5 (-0.8), V2 78.5 0.8, V2 72.5 4]
     sunHoles =
       union
         [ circle 15.1,
@@ -221,6 +216,23 @@ gearsBase =
           slot (tau * 5 / 9) (5 * pi / 180)
         ]
     slot = arc pinCircle (pinRadius + clearance)
+
+-- | Through the gears, from below them to above.
+throughGears :: Shape' -> Form'
+throughGears = slab (gearBottom - 1, gearTop + 1)
+
+-- | The gears with the knob on the ring and the bores of the planets, but none
+-- of the holes in the sun.
+gearTrain :: Part Form'
+gearTrain =
+  positive (translate (V3 0 0 (gearBottom + gearHeight / 2)) (planetary involute train))
+    <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / 42) spike | k <- [0 .. 41 :: Int]]))
+    <> positive knob
+    <> negative (atPlanets (throughGears (circle (postRadius + clearance))))
+  where
+    gearSlab = slab (gearBottom, gearTop)
+    -- Only for show.
+    spike = convex [V2 72.5 (-4), V2 78.5 (-0.8), V2 78.5 0.8, V2 72.5 4]
     -- The ball is cut off flat where it would overhang by more than 45 degrees.
     knob =
       let r = 11

@@ -14,6 +14,7 @@ Each `render` writes to the repository root:
 | `Mailbox` | `box.scad`: the box and its door; `flag.scad`: the flag, which snaps in; `hinge-test.scad`: the hinge alone, to print first |
 | `SwitchPlate` | `switch-plate.scad`, `switch-plate-gears.scad`, `switch-plate-frame.scad`, `switch-plate-lever.scad`: the four parts of a geared light switch cover; `switch-plate-assembled.scad`: all of them in place, only to look at |
 | `SwitchPlateSnap` | The same five files, named `switch-plate-snap…`: `SwitchPlate` held together by snap pins instead of screws |
+| `SwitchPlateRocker` | `switch-plate-rocker.scad`, `-gears`, `-frame`, `-plungers` and `-assembled`: the snap version for a rocker switch, with plungers in place of the lever. Its heights are guesses at the rocker; measure before printing |
 
 ## Writing a model
 
@@ -44,7 +45,8 @@ Each `render` writes to the repository root:
   should survive the cut after it. Print both lying down, z up.
 - `Component.SnapPin` is a split pin with a barb, which holds a part on in
   place of a screw. `realize (positive post <> snapPin p)` bores the post so
-  that the prongs are long enough to bend. `SwitchPlateSnap` uses it.
+  that the prongs are long enough to bend. `SwitchPlateSnap` and
+  `SwitchPlateRocker` use it.
 - `Component.Gear` makes gears and planetary gearboxes. Read its header before
   changing tooth counts, shifts, helix or backlash: they constrain each other.
 

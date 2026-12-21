@@ -51,6 +51,13 @@ switch-plate-snap-frame.scad
 switch-plate-snap-lever.scad
 switch-plate-snap-assembled.scad
 
+# written by `SwitchPlateRocker.render`
+switch-plate-rocker.scad
+switch-plate-rocker-gears.scad
+switch-plate-rocker-frame.scad
+switch-plate-rocker-plungers.scad
+switch-plate-rocker-assembled.scad
+
 # emacs autosave and lock files
 \#*\#
 .\#*

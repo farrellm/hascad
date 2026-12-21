@@ -58,6 +58,7 @@ library
                       JewelryBox
                       Mailbox
                       SwitchPlate
+                      SwitchPlateRocker
                       SwitchPlateSnap
     build-depends:    containers
                     , effectful-core
