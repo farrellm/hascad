@@ -49,7 +49,7 @@
 -- 'tipShortening' modules off the clearance an external mesh has at the root
 -- but adds it to an internal one, so 'planetary' shortens the sun and the
 -- planets and leaves the ring alone.
-module Graphics.Scad.Gear
+module Component.Gear
   ( -- * Tooth form
     Involute (..),
     defaultInvolute,

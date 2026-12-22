@@ -1,10 +1,10 @@
-module Graphics.Scad.GearSpec (spec) where
+module Component.GearSpec (spec) where
 
+import Component.Gear
 import Data.List (maximum, minimum)
 import Data.Text qualified as T
 import Graphics.Scad
 import Graphics.Scad.Facet (Facet (..))
-import Graphics.Scad.Gear
 import Test.Hspec
 
 shape :: Shape' -> Text
@@ -272,7 +272,7 @@ spec = do
 
   -- The bug these guard: 'herringbone' draws a 45 degree helix by default, so
   -- a gear as
-  -- small as the Work gearbox's planets twists 50.93° over each half.  Against
+  -- small as the Gearbox model's planets twists 50.93° over each half.  Against
   -- the slices = 10 that model asked for, that is 5.09° from one slice to the
   -- next -- more than the 3.91° a tooth spans at its tip, or the 2.11° left
   -- after the backlash offset.  'linear_extrude' joins corresponding vertices
@@ -343,7 +343,7 @@ spec = do
     -- transverse profile, but 'herringbone' twists that profile into a
     -- helicoid, so the gap it opened across the surface was only cos beta of
     -- what was asked for -- and less again at the tip, where the local helix is
-    -- steeper than at the pitch circle.  On the Work gearbox, at 45 degrees on
+    -- steeper than at the pitch circle.  On the Gearbox model, at 45 degrees on
     -- a planet whose tip stands half again its pitch radius out, 0.2mm of
     -- asked-for clearance came out as 0.14mm where the two surfaces come
     -- closest, and a planet printed fused to the ring.
@@ -362,7 +362,7 @@ spec = do
     -- The correction is bounded by the tooth it is cut out of: widen it past
     -- half the land on the planet's tip and the tooth comes to a point.  That
     -- is a real constraint rather than a theoretical one -- it is what rules
-    -- out six-tooth planets at the module the Work gearbox is drawn at, since
+    -- out six-tooth planets at the module the Gearbox model is drawn at, since
     -- the 0.8 module shift they need to clear 'minShift' leaves too little
     -- land to cut a printable gap out of.  Asked of the gearbox that replaced
     -- them, on the printable side of the same line.
