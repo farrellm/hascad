@@ -12,6 +12,7 @@ Each `render` writes to the repository root:
 | `Gearbox` | `gearbox.scad`: a planetary gearbox that prints assembled |
 | `JewelryBox` | `jewelry-box.scad`: the box and its lid; `jewelry-box-drawer.scad`: a drawer, to print twice |
 | `Mailbox` | `box.scad`: the box and its door; `flag.scad`: the flag, which snaps in; `hinge-test.scad`: the hinge alone, to print first |
+| `Snake` | `snake.scad`: a snake cube puzzle that prints flat and jointed; `snake-solved.scad`: the same folded into its cube, only to look at |
 | `SwitchPlate` | `switch-plate.scad`, `switch-plate-gears.scad`, `switch-plate-frame.scad`, `switch-plate-lever.scad`: the four parts of a geared light switch cover; `switch-plate-assembled.scad`: all of them in place, only to look at |
 | `SwitchPlateSnap` | The same five files, named `switch-plate-snap…`: `SwitchPlate` held together by snap pins instead of screws |
 | `SwitchPlateRocker` | `switch-plate-rocker.scad`, `-gears`, `-frame`, `-plungers` and `-assembled`: the snap version for a rocker switch, with plungers in place of the lever. Its heights are guesses at the rocker; measure before printing |
@@ -42,7 +43,8 @@ Each `render` writes to the repository root:
   folding from straight to a right angle. `Component.Swivel` is a print-in-place
   joint that turns all the way round. Each gives a `Part` for either body, so
   `realize (positive body <> fork j)` cuts what it needs; add anything that
-  should survive the cut after it. Print both lying down, z up.
+  should survive the cut after it. Print both lying down, z up. `Snake` uses
+  both.
 - `Component.SnapPin` is a split pin with a barb, which holds a part on in
   place of a screw. `realize (positive post <> snapPin p)` bores the post so
   that the prongs are long enough to bend. `SwitchPlateSnap` and

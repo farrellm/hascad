@@ -37,6 +37,10 @@ box.scad
 hinge-test.scad
 flag.scad
 
+# written by `Snake.render`
+snake.scad
+snake-solved.scad
+
 # written by `SwitchPlate.render`
 switch-plate.scad
 switch-plate-gears.scad

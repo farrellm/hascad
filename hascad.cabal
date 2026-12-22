@@ -57,6 +57,7 @@ library
                       Graphics.Scad.Vector
                       JewelryBox
                       Mailbox
+                      Snake
                       SwitchPlate
                       SwitchPlateRocker
                       SwitchPlateSnap
