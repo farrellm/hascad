@@ -74,6 +74,7 @@ module Component.Gear
     -- * Gears
     flank,
     tooth,
+    toothPhase,
     gear,
 
     -- * Gearboxes
@@ -81,7 +82,11 @@ module Component.Gear
     ringTeeth,
     ringShift,
     centerDistance,
+    planetAngles,
     tipShortening,
+    sunInvolute,
+    planetInvolute,
+    ringCutter,
     transverseBacklash,
     planetary,
     helixTwist,
@@ -183,6 +188,10 @@ data Planetary = Planetary
   }
   deriving stock (Show, Eq)
 
+-- | The helix angle of the sun, with the default filled in.
+sunHelix :: Planetary -> Double
+sunHelix p = fromMaybe (pi / 4) p.helixAngle
+
 -- | Teeth on the ring, fixed by the meshing constraint
 -- @rRing = rSun + 2 rPlanet@.
 ringTeeth :: Planetary -> Int
@@ -216,10 +225,7 @@ invInvol y
 
 -- | The signed distance to the nearest whole number, in @[-0.5, 0.5)@.
 wrap :: Double -> Double
-wrap x =
-  let (_ :: Int, f) = properFraction x
-      f' = if f < 0 then f + 1 else f
-   in if f' >= 0.5 then f' - 1 else f'
+wrap x = x - fromIntegral (floor (x + 0.5) :: Int)
 
 -- | Radius of the circle the teeth roll on: @module * n / 2@.
 pitchRadius :: Involute -> Int -> Double
@@ -248,12 +254,15 @@ toothThickness i = i.module' * (pi / 2 + 2 * i.shift * tan i.pressureAngle)
 -- lower one — push far enough and the flanks meet and the tooth comes to a
 -- point, at which this passes through zero and then turns negative.
 tipThickness :: Involute -> Int -> Double
-tipThickness i n =
-  let rTip = tipRadius i n
-      alphaTip = acos (baseRadius i n / rTip)
-   in rTip
+tipThickness i n = thicknessAt i n (tipRadius i n)
+
+-- | Arc thickness of a tooth at the radius @r@, no less than the base circle's.
+thicknessAt :: Involute -> Int -> Double -> Double
+thicknessAt i n r =
+  let alpha = acos (baseRadius i n / r)
+   in r
         * ( toothThickness i / pitchRadius i n
-              + 2 * (invol i.pressureAngle - invol alphaTip)
+              + 2 * (invol i.pressureAngle - invol alpha)
           )
 
 -- | Arc thickness of a ring's tooth at its tip: the ring counterpart of
@@ -278,17 +287,10 @@ tipThickness i n =
 -- and that is what this reports.
 ringTipThickness :: Involute -> Int -> Double
 ringTipThickness c n =
-  let rBase = baseRadius c n
-      rPitch = pitchRadius c n
-      -- The ring's tip is where the cutter bottoms out.
-      rTip = max (rootRadius c n) rBase
-      alphaTip = acos (rBase / rTip)
-      -- What the cutter's tooth leaves of the pitch is the ring's.
-      s = pi * c.module' - toothThickness c
-   in rTip
-        * ( s / rPitch
-              + 2 * (invol alphaTip - invol c.pressureAngle)
-          )
+  let -- The ring's tip is where the cutter bottoms out.
+      rTip = max (rootRadius c n) (baseRadius c n)
+   in -- What the cutter's tooth leaves of the pitch is the ring's.
+      tau * rTip / fromIntegral n - thicknessAt c n rTip
 
 -- | The pressure angle a mesh actually runs at, given the total of its two
 -- tooth counts and the total of its two profile shifts.  For an internal pair
@@ -321,7 +323,9 @@ flank i n =
       fillet = [V2 rRoot 0 | rRoot < rBase]
    in fillet <> [p (rBase + fromIntegral j * dR) | j <- [0 .. i.nSegment]]
 
--- | A single tooth of an @n@-tooth gear, centered on the positive x-axis.
+-- | A single tooth of an @n@-tooth gear.  At the pitch circle an unshifted one
+-- runs from the positive x-axis to half a circular pitch round from it, so its
+-- middle is at 'toothPhase'.
 tooth :: (HasScad es) => Involute -> Int -> Eff es Shape
 tooth i n =
   let -- Where on the flank the pitch circle falls, so it can be rotated to
@@ -341,7 +345,12 @@ tooth i n =
       theta = pi / fromIntegral n
    in (\x -> hull [x, rotate2d theta $ mirror (V2 0 1) x]) # c
 
--- | A spur gear with @n@ teeth.
+-- | The angle that the middle of a gear's first tooth is at.  The rest follow at
+-- @tau / n@ apart, whatever the shift.
+toothPhase :: Int -> Double
+toothPhase n = pi / (2 * fromIntegral n)
+
+-- | A spur gear with @n@ teeth, the first of them at 'toothPhase'.
 gear :: (HasScad es) => Involute -> Int -> Eff es Shape
 gear i n =
   let theta = tau / fromIntegral n
@@ -379,6 +388,10 @@ herringbone height beta r m = do
     (\c -> [c, mirror (V3 0 0 1) c])
       ## linearExtrude (0.5 * height) False 10 twist m
 
+-- | How far apart the sun and a planet would be if neither were shifted.
+referenceDistance :: Involute -> Planetary -> Double
+referenceDistance i p = pitchRadius i p.sunTeeth + pitchRadius i p.planetTeeth
+
 -- | Distance from the sun's axis to a planet's.  The reference distance
 -- @rSun + rPlanet@ when nothing is shifted, and wider than it when the sun and
 -- planet shifts add up to more than zero.
@@ -389,10 +402,30 @@ centerDistance :: Involute -> Planetary -> Double
 centerDistance i p =
   let nMesh = p.sunTeeth + p.planetTeeth
       xMesh = p.sunShift + p.planetShift
-      a = pitchRadius i p.sunTeeth + pitchRadius i p.planetTeeth
+      a = referenceDistance i p
    in if xMesh == 0
         then a
         else a * cos i.pressureAngle / cos (workingAngle i nMesh xMesh)
+
+-- | The angle about the sun's axis that each planet is at.
+--
+-- They are evenly spaced where the tooth counts allow it.  Otherwise each is
+-- nudged along its orbit to the nearest angle at which both of its meshes
+-- agree, which is never more than half a tooth away.
+planetAngles :: Planetary -> [Double]
+planetAngles p =
+  [ nudge (tau * fromIntegral k / fromIntegral p.nPlanet)
+  | k <- [0 .. p.nPlanet - 1]
+  ]
+  where
+    nudge omega = omega + wrap (parity - omega * nMesh / tau) * tau / nMesh
+    -- An odd planet sits half a tooth out of phase with itself across the
+    -- line joining its two meshes.
+    parity = 0.5 * fromIntegral (p.planetTeeth `mod` 2)
+    -- A full turn of the carrier advances the planet's mesh phase by this
+    -- many teeth, counting both of its meshes together; so one tooth of phase
+    -- is tau / nMesh of orbit.
+    nMesh = fromIntegral (p.sunTeeth + ringTeeth p)
 
 -- | How far, in modules, a shifted mesh throws its root clearance out.
 --
@@ -402,12 +435,37 @@ centerDistance i p =
 -- planets each give this much back off the tip.  An internal mesh has the
 -- opposite problem: it *gains* clearance, and the ring has to be cut to close
 -- the gap again rather than opened up.  Both of the ring's own surfaces are
--- out, and by different amounts -- see 'planetary'.
+-- out, and by different amounts -- see 'ringCutter'.
 tipShortening :: Involute -> Planetary -> Double
 tipShortening i p =
-  let a = pitchRadius i p.sunTeeth + pitchRadius i p.planetTeeth
-      y = (centerDistance i p - a) / i.module'
+  let y = (centerDistance i p - referenceDistance i p) / i.module'
    in p.sunShift + p.planetShift - y
+
+-- | The teeth of the sun and of the planets, as 'planetary' cuts them: shifted,
+-- then shortened.  Both flanks of an external mesh have to give up the same
+-- ground, so the shortening comes off the two alike.
+sunInvolute, planetInvolute :: Involute -> Planetary -> Involute
+sunInvolute i p = shortened i p p.sunShift
+planetInvolute i p = shortened i p p.planetShift
+
+shortened :: Involute -> Planetary -> Double -> Involute
+shortened i p x = (shifted x i) {addendum = i.addendum - tipShortening i p * i.module'}
+
+-- | The cutter for the ring, as 'planetary' uses it.
+--
+-- The ring is the internal mesh, so its two surfaces are both too far off the
+-- planet rather than too close, and by different amounts.  Its root is cut by
+-- the cutter's tip, and has only the planet's already shortened tip to clear,
+-- so it comes in by the shortening twice over -- once for the shift the centres
+-- did not take up, once more for the shortening itself.  Its own teeth are cut
+-- by the cutter's root, and have to reach a shortening further in to sit the
+-- same clearance over the planet's root.  Leave either alone and the planets
+-- rattle around inside a ring they barely touch.
+ringCutter :: Involute -> Planetary -> Involute
+ringCutter i p =
+  let c = internal (shifted (ringShift p) i)
+      dTip = tipShortening i p * i.module'
+   in c {addendum = c.addendum - 2 * dTip, dedendum = c.dedendum + dTip}
 
 -- | How far the planet's cross-section has to be offset to open a gap of
 -- 'backlash' across the tooth surface itself.
@@ -421,20 +479,16 @@ tipShortening i p =
 -- there is what lets it name the gap the print gets rather than the one the
 -- cross-section was asked for.
 --
--- The tip is measured on the shortened planet 'planetary' actually cuts, not
--- on the nominal one.  @cos@ is even, so the hand of the helix does not enter;
--- at @beta = 0@ the factor is exactly one and a spur gearbox is unchanged.  As
--- in 'helixTwist', @|beta|@ approaching a right angle runs off to infinity and
--- is not checked for.
+-- The tip is measured on 'planetInvolute', the shortened planet 'planetary'
+-- actually cuts, not on the nominal one.  @cos@ is even, so the hand of the
+-- helix does not enter; at @beta = 0@ the factor is exactly one and a spur
+-- gearbox is unchanged.  As in 'helixTwist', @|beta|@ approaching a right angle
+-- runs off to infinity and is not checked for.
 transverseBacklash :: Involute -> Planetary -> Double
 transverseBacklash i p =
-  let beta = fromMaybe (pi / 4) p.helixAngle
-      rPlanet = pitchRadius i p.planetTeeth
-      iPlanet =
-        let j = shifted p.planetShift i
-         in j {addendum = j.addendum - tipShortening i p * i.module'}
-      rTip = tipRadius iPlanet p.planetTeeth
-   in p.backlash / cos (atan (tan beta * rTip / rPlanet))
+  let rPlanet = pitchRadius i p.planetTeeth
+      rTip = tipRadius (planetInvolute i p) p.planetTeeth
+   in p.backlash / cos (atan (tan (sunHelix p) * rTip / rPlanet))
 
 -- | A planetary gearbox: a ring gear, a sun gear, and planets phased so their
 -- teeth mesh with both.
@@ -443,60 +497,30 @@ transverseBacklash i p =
 -- any 'shift' on @i@ itself is ignored.
 planetary :: (HasScad es) => Involute -> Planetary -> Eff es Form
 planetary i p =
-  let beta = fromMaybe (pi / 4) p.helixAngle
+  let beta = sunHelix p
       nRing = ringTeeth p
       rSun = pitchRadius i p.sunTeeth
       rPlanet = pitchRadius i p.planetTeeth
       rRing = pitchRadius i nRing
-      dTip = tipShortening i p * i.module'
-      -- Both flanks of an external mesh have to give up the same ground, so
-      -- the shortening comes off the sun and the planets alike.
-      short j = j {addendum = j.addendum - dTip}
-      iSun = short (shifted p.sunShift i)
-      iPlanet = short (shifted p.planetShift i)
-      -- The ring is the internal mesh, so its two surfaces are both too far
-      -- off the planet rather than too close, and by different amounts.  Its
-      -- root is cut by the cutter's tip, and has only the planet's already
-      -- shortened tip to clear, so it comes in by the shortening twice over --
-      -- once for the shift the centres did not take up, once more for the
-      -- shortening itself.  Its own teeth are cut by the cutter's root, and
-      -- have to reach a shortening further in to sit the same clearance over
-      -- the planet's root.  Leave either alone and the planets rattle around
-      -- inside a ring they barely touch.
-      iRing =
-        let c = internal (shifted (ringShift p) i)
-         in c {addendum = c.addendum - 2 * dTip, dedendum = c.dedendum + dTip}
-      sun = gear iSun p.sunTeeth
-      ring = circle p.rOuter <-> gear iRing nRing
-      -- An odd planet sits half a tooth out of phase with itself across the
-      -- line joining its two meshes.
-      parity = 0.5 * fromIntegral (p.planetTeeth `mod` 2)
-      -- A full turn of the carrier advances the planet's mesh phase by this
-      -- many teeth, counting both of its meshes together; so one tooth of
-      -- phase is tau / nMesh of orbit.
-      nMesh = fromIntegral (p.sunTeeth + nRing)
+      sun = gear (sunInvolute i p) p.sunTeeth
+      ring = circle p.rOuter <-> gear (ringCutter i p) nRing
       -- How far a planet turns on its own axis per radian of orbit.
       spin = fromIntegral p.sunTeeth / fromIntegral p.planetTeeth
       planet omega =
-        -- Nudge the planet along its orbit to the nearest angle at which both
-        -- meshes agree; the nudge is never more than half a tooth.
-        let omega' = omega + wrap (parity - omega * nMesh / tau) * tau / nMesh
-         in rotate' (V3 0 0 omega')
-              -- Out to where the shifted meshes actually put it, which is the
-              -- reference distance only when nothing is shifted.
-              . translate (V3 (centerDistance i p) 0 0)
-              -- The helix is still measured against the pitch radius: a shift
-              -- moves neither pitch circle, and the two halves have to cancel.
-              . herringbone p.height (-beta) rPlanet
-              . rotate2d (pi / fromIntegral p.planetTeeth + omega' * spin)
+        rotate' (V3 0 0 omega)
+          -- Out to where the shifted meshes actually put it, which is the
+          -- reference distance only when nothing is shifted.
+          . translate (V3 (centerDistance i p) 0 0)
+          -- The helix is still measured against the pitch radius: a shift
+          -- moves neither pitch circle, and the two halves have to cancel.
+          . herringbone p.height (-beta) rPlanet
+          . rotate2d (pi / fromIntegral p.planetTeeth + omega * spin)
    in ( \g ->
           herringbone p.height (-beta) rRing ring
             : herringbone p.height beta rSun sun
-            : [ planet (tau * fromIntegral k / fromIntegral p.nPlanet) g
-              | k <- [0 .. p.nPlanet - 1]
-              ]
+            : [planet omega g | omega <- planetAngles p]
       )
         ## ( mirror (V2 1 0)
                . offsetR (-(transverseBacklash i p)) False
-               $ gear iPlanet p.planetTeeth
+               $ gear (planetInvolute i p) p.planetTeeth
            )

@@ -4,12 +4,8 @@ import Component.Gear
 import Component.Rack
 import Data.Text qualified as T
 import Graphics.Scad
+import Near (shouldBeNear)
 import Test.Hspec
-
-shouldBeNear :: Double -> Double -> Expectation
-shouldBeNear a b = abs (a - b) `shouldSatisfy` (< 1e-9)
-
-infix 1 `shouldBeNear`
 
 spec :: Spec
 spec = do

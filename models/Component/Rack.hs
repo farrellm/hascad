@@ -68,6 +68,10 @@ data Rack = Rack
 rackPitch :: Involute -> Double
 rackPitch i = pi * i.module'
 
+-- | The same, square to the teeth.
+normalPitch :: Involute -> Rack -> Double
+normalPitch i r = rackPitch i * cos r.rackHelix
+
 rackLength :: Involute -> Rack -> Double
 rackLength i r = fromIntegral r.rackTeeth * rackPitch i
 
@@ -102,7 +106,7 @@ tipX i r = min (i.addendum - r.rackBacklash) (atHalfWidth i r 0)
 rootX i r =
   max
     (-(i.dedendum + r.rackBacklash))
-    (atHalfWidth i r (rackPitch i * cos r.rackHelix / 2))
+    (atHalfWidth i r (normalPitch i r / 2))
 
 -- | The rack.
 --
@@ -110,7 +114,7 @@ rootX i r =
 -- needs no slices: each half is one long extrusion of the section square to
 -- the teeth, leaned over by the helix angle and trimmed.
 rack :: Involute -> Rack -> Form'
-rack i r = half <||> mirror (V3 0 0 1) half
+rack i r = (\c -> [c, mirror (V3 0 0 1) c]) ## half
   where
     beta = r.rackHelix
     len = rackLength i r
@@ -120,7 +124,7 @@ rack i r = half <||> mirror (V3 0 0 1) half
         <&&> translate (V3 0 0 (h / 2)) (box (V3 (4 * (r.rackDepth + i.addendum)) len h))
     -- Enough teeth past the ends to fill the corners that the slant leaves.
     extra = 1 + ceiling (h * abs (tan beta) / rackPitch i) :: Int
-    pitch = rackPitch i * cos beta
+    pitch = normalPitch i r
     end = pitch * (fromIntegral r.rackTeeth / 2 + fromIntegral extra)
     reach = 2 * (h + end * abs (sin beta)) / cos beta + 1
     (tip, root) = (tipX i r, rootX i r)
@@ -146,10 +150,9 @@ onRack :: Involute -> Rack -> Int -> Double -> Form' -> Form'
 onRack i r n y =
   translate (V3 (rackDistance i n) y 0) . rotate turn (V3 0 0 1)
   where
-    -- The first tooth of a gear runs from the x axis on, so its middle is a
-    -- quarter of a tooth's pitch round, and that of the space before it a
-    -- quarter back.  That space goes over a tooth of the rack.
-    quarter = pi / (2 * fromIntegral n)
+    -- The space before the gear's first tooth goes over a tooth of the rack.
+    -- Its middle is half a tooth's pitch back from that of the tooth.
+    space = toothPhase n - pi / fromIntegral n
     -- With an even number of teeth, the middle of the rack is a space.
     middle = if even r.rackTeeth then rackPitch i / 2 else 0
-    turn = pi + quarter + (y - middle) / pitchRadius i n
+    turn = pi - space + (y - middle) / pitchRadius i n

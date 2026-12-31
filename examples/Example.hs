@@ -44,13 +44,10 @@ model7 =
       add = 0.68 * mdl
    in slices 10 $
         planetary
-          Involute
+          (defaultInvolute mdl)
             { pressureAngle = pi * 45 / 180,
-              module' = mdl,
               addendum = add,
-              dedendum = add,
-              shift = 0,
-              nSegment = 7
+              dedendum = add
             }
           Planetary
             { rOuter = 35,
@@ -71,13 +68,10 @@ model4 =
       add = 0.5 * mdl
    in slices 10 $
         planetary
-          Involute
+          (defaultInvolute mdl)
             { pressureAngle = pi * 45 / 180,
-              module' = mdl,
               addendum = add,
-              dedendum = add,
-              shift = 0,
-              nSegment = 7
+              dedendum = add
             }
           Planetary
             { rOuter = 19,
@@ -97,13 +91,10 @@ model8 =
   let mdl = 2.5
       add = 1.7
    in planetary
-        Involute
+        (defaultInvolute mdl)
           { pressureAngle = pi * 45 / 180,
-            module' = mdl,
             addendum = add,
-            dedendum = 1.25 * add,
-            shift = 0,
-            nSegment = 7
+            dedendum = 1.25 * add
           }
         Planetary
           { rOuter = 33,
