@@ -5,6 +5,7 @@ import Data.List (maximum, minimum)
 import Data.Text qualified as T
 import Graphics.Scad
 import Graphics.Scad.Facet (Facet (..))
+import Near (shouldBeNear)
 import Test.Hspec
 
 shape :: Shape' -> Text
@@ -20,12 +21,6 @@ steep m = (defaultInvolute m) {pressureAngle = pi * 45 / 180}
 
 radius :: V2 Double -> Double
 radius (V2 x y) = sqrt (x * x + y * y)
-
--- | Equal to within the slack a couple of transcendental round trips leave.
-shouldBeNear :: Double -> Double -> Expectation
-shouldBeNear a b = abs (a - b) `shouldSatisfy` (< 1e-9)
-
-infix 1 `shouldBeNear`
 
 spec :: Spec
 spec = do
@@ -219,10 +214,8 @@ spec = do
     -- only part of it, so without 'tipShortening' the sun would bottom out in
     -- the planet's root and the gearbox would seize.
     it "keeps the root clearance a shortened tip is meant to keep" $ do
-      let dTip = tipShortening i p * i.module'
-          short j = j {addendum = j.addendum - dTip}
-          sun = short (shifted p.sunShift i)
-          planet = short (shifted p.planetShift i)
+      let sun = sunInvolute i p
+          planet = planetInvolute i p
           clearance = i.dedendum - i.addendum
           -- What is left between one gear's tip and the other's root, on the
           -- line joining their axes.
@@ -240,10 +233,8 @@ spec = do
     -- other, which at these shifts is 1.9mm and 3.0mm where 0.8 was wanted:
     -- the planets visibly rattled around inside a ring they barely reached.
     it "closes the ring onto the planets by as much as it opens the sun" $ do
-      let dTip = tipShortening i p * i.module'
-          planet = (shifted p.planetShift i) {addendum = i.addendum - dTip}
-          c0 = internal (shifted (ringShift p) i)
-          cutter = c0 {addendum = c0.addendum - 2 * dTip, dedendum = c0.dedendum + dTip}
+      let planet = planetInvolute i p
+          cutter = ringCutter i p
           zr = ringTeeth p
           clearance = i.dedendum - i.addendum
           -- The planet sits a centre distance out from the ring's axis, so
@@ -379,9 +370,6 @@ spec = do
               height = 12,
               helixAngle = Just (pi * 17.5 / 180)
             }
-        planetOf j q =
-          let k = shifted q.planetShift j
-           in k {addendum = k.addendum - tipShortening j q * j.module'}
     it "cannot eat the tooth it is cut out of" $
-      tipThickness (planetOf work wp) wp.planetTeeth
+      tipThickness (planetInvolute work wp) wp.planetTeeth
         `shouldSatisfy` (> 2 * transverseBacklash work wp)

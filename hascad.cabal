@@ -41,6 +41,7 @@ library
     exposed-modules:  Component.Clevis
                       Component.Gear
                       Component.Hinge
+                      Component.Rack
                       Component.SnapPin
                       Component.Swivel
                       Gearbox
@@ -80,9 +81,11 @@ test-suite hascad-test
     type:             exitcode-stdio-1.0
     main-is:          Main.hs
     other-modules:    Component.GearSpec
+                      Component.RackSpec
                       Example
                       Graphics.Scad.GoldenSpec
                       Graphics.Scad.RenderSpec
+                      Near
     build-depends:    hascad
                     , hspec
                     , text

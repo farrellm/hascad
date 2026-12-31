@@ -11,8 +11,8 @@ A Haskell DSL that generates OpenSCAD source, and the models built with it. See
     `SwitchPlateSnap`, `SwitchPlateRocker` — one module for each model, at the top
     level.
   - `Component/` — pieces for any model to use: `Component.Gear`,
-    `Component.Hinge`, `Component.Clevis`, `Component.Swivel`,
-    `Component.SnapPin`.
+    `Component.Rack`, `Component.Hinge`, `Component.Clevis`,
+    `Component.Swivel`, `Component.SnapPin`.
   - `Mailbox/` — pieces of one model only go in a directory named after it, as
     `Mailbox.Duck` does.
 - `examples/` — demonstration models, used by the `hascad` executable and by the

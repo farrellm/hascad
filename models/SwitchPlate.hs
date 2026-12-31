@@ -122,12 +122,9 @@ train =
 -- | Put a copy on the axis of each planet.
 atPlanets :: Form' -> Form'
 atPlanets m =
-  union [rotate a (V3 0 0 1) (translate (V3 d 0 0) m) | a <- thirds]
+  union [rotate a (V3 0 0 1) (translate (V3 d 0 0) m) | a <- planetAngles train]
   where
     d = centerDistance involute train
-
-thirds :: [Double]
-thirds = [0, tau / 3, 2 * tau / 3]
 
 postRadius :: Double
 postRadius = 5
@@ -226,11 +223,12 @@ throughGears = slab (gearBottom - 1, gearTop + 1)
 gearTrain :: Part Form'
 gearTrain =
   positive (translate (V3 0 0 (gearBottom + gearHeight / 2)) (planetary involute train))
-    <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / 42) spike | k <- [0 .. 41 :: Int]]))
+    <> positive (gearSlab (union [rotate2d (fromIntegral k * tau / fromIntegral nRing) spike | k <- [0 .. nRing - 1]]))
     <> positive knob
     <> negative (atPlanets (throughGears (circle (postRadius + clearance))))
   where
     gearSlab = slab (gearBottom, gearTop)
+    nRing = ringTeeth train
     -- Only for show.
     spike = convex [V2 72.5 (-4), V2 78.5 (-0.8), V2 78.5 0.8, V2 72.5 4]
     -- The ball is cut off flat where it would overhang by more than 45 degrees.
@@ -260,7 +258,7 @@ frameWith r =
     -- Growing the outline and shrinking it again rounds the inside corners.
     outline =
       offsetR (-6) False . offsetR 6 False $
-        union (circle 74.5 <-> circle 66 : [rotate2d a arm | a <- thirds])
+        union (circle 74.5 <-> circle 66 : [rotate2d a arm | a <- planetAngles train])
     arm =
       at d 0 (circle 9.5)
         <||> at ((d + 70) / 2) 0 (rectangle (V2 (70 - d) 15))

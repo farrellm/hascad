@@ -17,7 +17,7 @@ model7' =
       h = fromIntegral n * m
    in fa 3 . fs 0.2 . translate (V3 0 0 (h / 2)) $
         planetary
-          (defaultInvolute m) {pressureAngle = pi * 20 / 180}
+          (defaultInvolute m)
           Planetary
             { rOuter = 26.5,
               sunTeeth = n,
@@ -91,7 +91,7 @@ model7 =
       h = 12
    in fa 3 . fs 0.15 . translate (V3 0 0 (h / 2)) $
         planetary
-          (defaultInvolute m) {pressureAngle = pi * 20 / 180}
+          (defaultInvolute m)
           Planetary
             { rOuter = 14.9,
               sunTeeth = n,
