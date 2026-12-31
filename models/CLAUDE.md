@@ -51,6 +51,9 @@ Each `render` writes to the repository root:
   `SwitchPlateRocker` use it.
 - `Component.Gear` makes gears and planetary gearboxes. Read its header before
   changing tooth counts, shifts, helix or backlash: they constrain each other.
+- `Component.Rack` is a linear gear for the gears of `Component.Gear`, straight
+  or herringbone. Give it the gear's own `Involute` and helix angle, and place
+  the gear with `onRack`. The backlash is cut out of the rack.
 
 ## Designing for print
 

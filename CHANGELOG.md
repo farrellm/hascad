@@ -2,6 +2,8 @@
 
 ## 0.1.0.0 -- unreleased
 
+* Added `Component.Rack`, a linear gear that meshes with the spur and
+  herringbone gears of `Component.Gear`, and `onRack` to place a gear on it.
 * Added `color`, which renders OpenSCAD's `color()` and survives 3MF export for
   multi-material printing.  A `Color` is a `Paint` (a CSS name or hex string, or
   `rgb` components) and an `alpha`; string literals are opaque CSS colors.
